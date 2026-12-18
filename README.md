@@ -3,6 +3,17 @@
 An animated red fox rendered in the browser with `<model-viewer>`, plus a
 TripoSR image-to-3D generator Space and a Vercel-hosted frontend.
 
+## Live deployment
+
+- Viewer on Vercel: https://3d-animal.vercel.app
+- Project Space: https://huggingface.co/spaces/SHIRMTRY/3d-animal-space (static mirror)
+- Public image-to-3D generator: https://huggingface.co/spaces/tencent/Hunyuan3D-2
+
+The Hugging Face account used for this build cannot create Docker or Gradio
+Spaces on free cpu-basic (HTTP 402, PRO required). The live Space is therefore a
+static mirror of `public/`. The complete Docker TripoSR generator is in
+`space/` and is ready to deploy on PRO or dedicated GPU hardware.
+
 ## What ships
 
 - `public/` — static viewer with orbit, zoom, AR, GLB download, and Idle/Walk/Run controls.
