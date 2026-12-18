@@ -1,5 +1,6 @@
 {
   "model": "/assets/animal.glb",
-  "space_url": "https://huggingface.co/spaces/__HF_USERNAME__/3d-animal-space",
+  "space_url": "https://huggingface.co/spaces/SHIRMTRY/3d-animal-space",
+  "generator_url": "https://huggingface.co/spaces/tencent/Hunyuan3D-2",
   "animations": ["Idle", "Walk", "Run"]
 }

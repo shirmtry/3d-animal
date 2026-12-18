@@ -619,7 +619,7 @@
       const modelUrl = manifest.model || "/assets/animal.glb";
       downloadLink.href = modelUrl;
 
-      const spaceUrl = manifest.space_url || "";
+      const spaceUrl = manifest.generator_url || manifest.space_url || "";
       if (spaceUrl && !spaceUrl.includes("__HF_USERNAME__")) {
         generatorLink.href = spaceUrl;
       } else {
