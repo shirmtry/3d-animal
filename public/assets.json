@@ -1,0 +1,5 @@
+{
+  "model": "/assets/animal.glb",
+  "space_url": "https://huggingface.co/spaces/__HF_USERNAME__/3d-animal-space",
+  "animations": ["Idle", "Walk", "Run"]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "3d-animal",
+  "private": true,
+  "scripts": {
+    "dev": "npx --yes serve public -l 3000",
+    "build": "echo static",
+    "verify": "node scripts/verify.js"
+  }
+}

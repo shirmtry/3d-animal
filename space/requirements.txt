@@ -1,0 +1,15 @@
+gradio==4.44.0
+torch==2.1.0
+torchvision==0.16.0
+transformers==4.40.0
+trimesh==4.4.0
+rembg==2.0.57
+numpy==1.26.4
+Pillow==10.3.0
+omegaconf==2.3.0
+einops==0.7.0
+huggingface_hub==0.23.4
+torchmcubes @ git+https://github.com/tatsy/torchmcubes.git@a9ac95aa329957ba646e7bb057f825f5dfa77f38
+xatlas==0.0.9
+moderngl==5.10.0
+imageio[ffmpeg]==2.34.0

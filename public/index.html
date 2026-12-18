@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a1014">
+  <meta name="description" content="An animated red fox in a real-time 3D outdoor scene with orbit, zoom, AR, and Idle/Walk/Run controls.">
+  <title>Red Fox — Real-time 3D</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23d9773f'/%3E%3Cpath d='M20 22l8 10-8 10-4-16zM44 22l-8 10 8 10 4-16z' fill='%23122'/%3E%3C/svg%3E">
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.4.0/model-viewer.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f3efe7;
+      --muted: #b7b1a4;
+      --line: rgba(243, 239, 231, 0.14);
+      --panel: rgba(10, 16, 20, 0.66);
+      --ember: #e58a4b;
+      --ember-deep: #b95d2a;
+      --moss: #8ea36a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      overflow: hidden;
+      color: var(--ink);
+      font-family: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+      background:
+        radial-gradient(70% 55% at 50% 66%, rgba(142, 163, 106, 0.18), transparent 62%),
+        radial-gradient(45% 30% at 50% 100%, rgba(229, 138, 75, 0.12), transparent 70%),
+        linear-gradient(180deg, #0a141c 0%, #15262a 46%, #1b2a1d 62%, #090e09 100%);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .scene {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      isolation: isolate;
+    }
+
+    .scene::before {
+      content: "";
+      position: absolute;
+      inset: 52% 0 0;
+      z-index: 0;
+      background:
+        radial-gradient(60% 40% at 50% 0%, rgba(183, 195, 157, 0.14), transparent 70%),
+        linear-gradient(180deg, rgba(9, 15, 10, 0.15), rgba(4, 8, 5, 0.85));
+      pointer-events: none;
+    }
+
+    model-viewer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      --poster-color: transparent;
+      --progress-bar-color: var(--ember);
+      --progress-mask: transparent;
+    }
+
+    .vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background:
+        radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(3, 7, 9, 0.55) 100%);
+      pointer-events: none;
+    }
+
+    .hero {
+      position: absolute;
+      top: clamp(28px, 8vh, 84px);
+      left: 50%;
+      z-index: 3;
+      width: min(720px, calc(100% - 36px));
+      text-align: center;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 14px;
+      padding: 7px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(8, 14, 16, 0.42);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      backdrop-filter: blur(10px);
+    }
+
+    .kicker::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ember);
+      box-shadow: 0 0 12px rgba(229, 138, 75, 0.9);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      font-size: clamp(46px, 9vw, 100px);
+      font-weight: 500;
+      line-height: 0.94;
+      letter-spacing: -0.035em;
+      text-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .subtitle {
+      margin: 14px auto 0;
+      max-width: 52ch;
+      color: var(--muted);
+      font-size: clamp(12px, 1.5vw, 14px);
+      line-height: 1.6;
+    }
+
+    .loader {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: 4;
+      display: grid;
+      justify-items: center;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      transform: translate(-50%, -50%);
+    }
+
+    .loader-ring {
+      width: 42px;
+      height: 42px;
+      border: 2px solid rgba(243, 239, 231, 0.16);
+      border-top-color: var(--ember);
+      border-radius: 50%;
+      animation: spin 900ms linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .dock {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 3;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 0 clamp(14px, 3vw, 34px) clamp(16px, 3vw, 30px);
+      pointer-events: none;
+    }
+
+    .dock > * {
+      pointer-events: auto;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(16px);
+    }
+
+    .animation-panel {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px 8px 16px;
+    }
+
+    .animation-label {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .segments {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .segment {
+      padding: 8px 14px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 160ms ease, color 160ms ease;
+    }
+
+    .segment:hover {
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .segment.active {
+      background: linear-gradient(180deg, var(--ember), var(--ember-deep));
+      color: #201106;
+      box-shadow: 0 6px 18px rgba(185, 93, 42, 0.35);
+    }
+
+    .segment:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .action {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--panel);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      backdrop-filter: blur(16px);
+      transition: transform 150ms ease, border-color 150ms ease, background 150ms ease;
+    }
+
+    .action:hover {
+      transform: translateY(-1px);
+      border-color: rgba(243, 239, 231, 0.32);
+    }
+
+    .action.primary {
+      border-color: transparent;
+      background: linear-gradient(180deg, var(--ember), var(--ember-deep));
+      color: #201106;
+    }
+
+    .action svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+    }
+
+    .credit {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      z-index: 2;
+      color: rgba(183, 177, 164, 0.6);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-decoration: none;
+      transform: translateX(-50%);
+      pointer-events: auto;
+    }
+
+    .credit:hover {
+      color: var(--ink);
+    }
+
+    .setup {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      z-index: 5;
+      width: min(620px, calc(100% - 32px));
+      max-height: calc(100% - 120px);
+      overflow: auto;
+      padding: 26px 28px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: rgba(8, 13, 16, 0.92);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+      transform: translate(-50%, -50%);
+      backdrop-filter: blur(18px);
+    }
+
+    .setup h2 {
+      margin: 0 0 8px;
+      font-family: "Iowan Old Style", Georgia, serif;
+      font-size: 26px;
+      font-weight: 500;
+    }
+
+    .setup p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .setup ol {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.9;
+    }
+
+    .setup li::marker {
+      color: var(--ember);
+      font-weight: 700;
+    }
+
+    code,
+    pre {
+      font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      font-size: 12px;
+    }
+
+    pre {
+      margin: 6px 0 0;
+      padding: 10px 12px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #e8e1d3;
+    }
+
+    .setup-note {
+      margin-top: 16px;
+      font-size: 11px;
+      color: rgba(183, 177, 164, 0.75);
+    }
+
+    @media (max-width: 760px) {
+      .hero {
+        top: 22px;
+      }
+
+      .subtitle {
+        display: none;
+      }
+
+      .dock {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+
+      .animation-panel {
+        justify-content: space-between;
+      }
+
+      .segments {
+        flex: 1;
+      }
+
+      .segment {
+        flex: 1;
+        padding: 9px 8px;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .action {
+        justify-content: center;
+      }
+
+      .credit {
+        display: none;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .animation-label {
+        display: none;
+      }
+
+      .action {
+        padding: 11px 12px;
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="scene">
+    <model-viewer
+      id="viewer"
+      src="/assets/animal.glb"
+      alt="Animated red fox standing in an outdoor clearing"
+      camera-controls
+      auto-rotate
+      rotation-per-second="12deg"
+      auto-rotate-delay="1800"
+      ar
+      ar-modes="webxr scene-viewer quick-look"
+      ar-scale="auto"
+      shadow-intensity="1"
+      shadow-softness="0.9"
+      environment-image="neutral"
+      exposure="1.0"
+      interaction-prompt="none"
+      autoplay
+      animation-name="Idle"
+      animation-crossfade-duration="400"
+    ></model-viewer>
+
+    <div class="vignette" aria-hidden="true"></div>
+
+    <div id="loader" class="loader" role="status">
+      <div class="loader-ring" aria-hidden="true"></div>
+      <span>Loading fox</span>
+    </div>
+
+    <header class="hero">
+      <p class="kicker">Vulpes vulpes · real-time GLB</p>
+      <h1>Red Fox</h1>
+      <p class="subtitle">
+        An animated fox in a soft daylight clearing. Orbit, zoom, inspect the fur,
+        or step into AR. Switch between Idle, Walk, and Run at any time.
+      </p>
+    </header>
+
+    <div class="dock">
+      <div class="panel animation-panel">
+        <span class="animation-label">Animation</span>
+        <div class="segments" role="group" aria-label="Animation clip">
+          <button type="button" class="segment active" data-animation="Idle" aria-pressed="true">Idle</button>
+          <button type="button" class="segment" data-animation="Walk" aria-pressed="false">Walk</button>
+          <button type="button" class="segment" data-animation="Run" aria-pressed="false">Run</button>
+        </div>
+      </div>
+
+      <div class="actions">
+        <a id="download" class="action" href="/assets/animal.glb" download="red-fox.glb">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3h2zM5 19h14v2H5z"/></svg>
+          Download GLB
+        </a>
+        <a id="generator" class="action" href="#" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+          Open Generator
+        </a>
+        <button id="arButton" class="action primary" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7l9-5zm0 2.3L5.5 8 12 11.7 18.5 8 12 4.3z"/></svg>
+          View in AR
+        </button>
+      </div>
+    </div>
+
+    <a class="credit" href="/assets/CREDITS.md" target="_blank" rel="noopener">
+      Fox by Quaternius · CC0 · Powered by TripoSR
+    </a>
+
+    <section id="setupPanel" class="setup" hidden aria-labelledby="setupTitle">
+      <h2 id="setupTitle">No fox model yet</h2>
+      <p>
+        The viewer could not load <code>/assets/animal.glb</code>. Run these four
+        commands from the project root and reload this page.
+      </p>
+      <ol>
+        <li>
+          Generate a mesh with the Hugging Face Space
+          <pre>python scripts/generate_fox.py</pre>
+        </li>
+        <li>
+          Or drop in the CC0 animated fox used by this build
+          <pre>curl -L https://static.poly.pizza/e18e86df-1692-48d8-ac6e-1e25ab4ad574.glb -o public/assets/animal.glb</pre>
+        </li>
+        <li>
+          Serve the static site
+          <pre>npm run dev</pre>
+        </li>
+        <li>
+          Confirm all routes return 200
+          <pre>node scripts/verify.js</pre>
+        </li>
+      </ol>
+      <p class="setup-note">
+        The bundled fallback fox is by Quaternius and released under CC0. See
+        <code>public/assets/CREDITS.md</code> for attribution.
+      </p>
+    </section>
+  </main>
+
+  <script>
+    const viewer = document.querySelector("#viewer");
+    const loader = document.querySelector("#loader");
+    const setupPanel = document.querySelector("#setupPanel");
+    const downloadLink = document.querySelector("#download");
+    const generatorLink = document.querySelector("#generator");
+    const arButton = document.querySelector("#arButton");
+    const segments = Array.from(document.querySelectorAll("[data-animation]"));
+
+    let activeAnimation = "Idle";
+    let modelAvailable = false;
+
+    function setLoader(visible) {
+      loader.hidden = !visible;
+    }
+
+    function showSetup() {
+      setLoader(false);
+      setupPanel.hidden = false;
+      viewer.removeAttribute("src");
+      downloadLink.hidden = true;
+    }
+
+    function setActive(name) {
+      activeAnimation = name;
+      segments.forEach((button) => {
+        const isActive = button.dataset.animation === name;
+        button.classList.toggle("active", isActive);
+        button.setAttribute("aria-pressed", String(isActive));
+      });
+    }
+
+    function playAnimation(name) {
+      if (!modelAvailable) return;
+      if (!viewer.availableAnimations || !viewer.availableAnimations.includes(name)) return;
+      setActive(name);
+      viewer.animationName = name;
+      viewer.currentTime = 0;
+      if (typeof viewer.play === "function") viewer.play();
+    }
+
+    function enableSegments() {
+      const available = viewer.availableAnimations || [];
+      let hasAny = false;
+      segments.forEach((button) => {
+        const name = button.dataset.animation;
+        const enabled = available.includes(name);
+        button.disabled = !enabled;
+        if (enabled) hasAny = true;
+      });
+      if (available.includes(activeAnimation)) {
+        setActive(activeAnimation);
+        viewer.animationName = activeAnimation;
+      } else if (available.length > 0) {
+        setActive(available[0]);
+        viewer.animationName = available[0];
+      }
+      if (!hasAny) {
+        document.querySelector(".animation-label").textContent = "Static mesh";
+      }
+    }
+
+    async function modelExists(url) {
+      try {
+        const response = await fetch(url, { method: "HEAD", cache: "no-store" });
+        if (response.status === 405) {
+          const ranged = await fetch(url, {
+            headers: { Range: "bytes=0-0" },
+            cache: "no-store",
+          });
+          return ranged.ok || ranged.status === 206;
+        }
+        return response.ok;
+      } catch (error) {
+        return false;
+      }
+    }
+
+    async function boot() {
+      let manifest = {
+        model: "/assets/animal.glb",
+        space_url: "",
+        animations: ["Idle", "Walk", "Run"],
+      };
+
+      try {
+        const response = await fetch("/assets.json", { cache: "no-store" });
+        if (response.ok) manifest = { ...manifest, ...(await response.json()) };
+      } catch (error) {
+        manifest = manifest;
+      }
+
+      const modelUrl = manifest.model || "/assets/animal.glb";
+      downloadLink.href = modelUrl;
+
+      const spaceUrl = manifest.space_url || "";
+      if (spaceUrl && !spaceUrl.includes("__HF_USERNAME__")) {
+        generatorLink.href = spaceUrl;
+      } else {
+        generatorLink.addEventListener("click", (event) => event.preventDefault());
+        generatorLink.setAttribute("aria-disabled", "true");
+        generatorLink.style.opacity = "0.5";
+      }
+
+      if (!(await modelExists(modelUrl))) {
+        showSetup();
+        return;
+      }
+
+      modelAvailable = true;
+      viewer.src = modelUrl;
+      downloadLink.hidden = false;
+    }
+
+    viewer.addEventListener("load", () => {
+      modelAvailable = true;
+      setLoader(false);
+      setupPanel.hidden = true;
+      downloadLink.hidden = false;
+      enableSegments();
+      if (viewer.canActivateAR) arButton.hidden = false;
+    });
+
+    viewer.addEventListener("error", () => {
+      showSetup();
+    });
+
+    segments.forEach((button) => {
+      button.addEventListener("click", () => playAnimation(button.dataset.animation));
+    });
+
+    arButton.addEventListener("click", () => {
+      if (viewer.canActivateAR) viewer.activateAR();
+    });
+
+    boot();
+  </script>
+</body>
+</html>

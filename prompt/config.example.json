@@ -1,0 +1,9 @@
+{
+  "animal": "RED FOX",
+  "environment": "OUTDOOR",
+  "colors": "rusty red-orange body, white chest, black-tipped ears and legs, white-tipped tail",
+  "height_cm": 40,
+  "length_cm": 110,
+  "lighting": "soft daylight",
+  "animation": ["Idle", "Walk", "Run"]
+}

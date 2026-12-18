@@ -1,0 +1,10 @@
+﻿node_modules/
+.vercel/
+__pycache__/
+*.pyc
+.DS_Store
+.serve/
+*.tmp.glb
+
+.vercel
+.env*
